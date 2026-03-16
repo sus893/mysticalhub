@@ -2442,11 +2442,7 @@ task.spawn(function()
             progressBarFill.BackgroundTransparency = 0
             if not instantStealDidInit then
                 instantStealDidInit = true
-                task.spawn(function()
-                    if not game:IsLoaded() then game.Loaded:Wait() end
-                    task.wait(0.5)
-                    instantStealReady = true
-                end)
+                 instantStealReady = true
             end
             if instantStealReady then
                 if stealNearestEnabled then
@@ -4005,17 +4001,22 @@ task.spawn(function()
 end)
 
 task.spawn(function()
-    while true do
-        task.wait(0.05)
-        if not Config.AutoKickOnSteal then continue end
-        for _, gui in ipairs(PlayerGui:GetDescendants()) do
-            local txt = (gui:IsA("TextLabel") or gui:IsA("TextButton")) and gui.Text
-            if txt and string.find(txt, "You stole") then
-                kickPlayer()
-                return
-            end
+    local function checkText(obj)
+        if not Config.AutoKickOnSteal then return end
+        if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
+        if string.find(obj.Text or "", "You stole") then
+            kickPlayer()
         end
     end
+
+    PlayerGui.DescendantAdded:Connect(function(obj)
+        checkText(obj)
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+            obj:GetPropertyChangedSignal("Text"):Connect(function()
+                checkText(obj)
+            end)
+        end
+    end)
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
